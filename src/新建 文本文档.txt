@@ -1,0 +1,108 @@
+基于我们已完成的 Phase 1 代码，以下是 **8 类关键信息的简洁确认**：
+
+---
+
+### 1. API 层基础设施（已确认）
+| 确认项 | 现状 |
+|:---|:---|
+| **请求工具** | `src/utils/request.js`：axios 实例，baseURL 为 `/api`，Vite 代理转发到 `localhost:8080` |
+| **响应结构** | 统一结构 `{code, message, data, timestamp}`，拦截器中判定 `code === 200` 为成功 |
+| **API 模块** | `src/api/` 下按业务分文件（auth.js/user.js/tag.js 等），统一使用 `export const xxx = () => request.xxx()` |
+| **环境配置** | `vite.config.js` 已配置代理：`/api` → `http://localhost:8080`，无独立 `.env` 文件（硬编码在 request.js） |
+
+---
+
+### 2. 状态管理（已确认）
+| 确认项 | 现状 |
+|:---|:---|
+| **技术栈** | **Pinia**（Vue 3 标准） |
+| **user.js 内容** | 存储 `token`、`userInfo`（包含 id/username/nickname/avatarUrl），**需要在 Phase 2 增加 `pointBalance`** |
+| **持久化** | 仅使用 `localStorage` 存储 token，未使用 `pinia-plugin-persist`（userInfo 每次登录后重新获取） |
+
+---
+
+### 3. 路由与导航（已确认）
+| 确认项 | 现状 |
+|:---|:---|
+| **路由模式** | `createWebHistory`（非 hash 模式） |
+| **守卫逻辑** | 检查 `localStorage.getItem('token')`，未登录跳 `/login` |
+| **路由命名** | 扁平结构：`/login`、`/register`、`/gallery`、`/prompt`、`/ai-generate`、`/user`、`/upload`、`/artwork/:id` |
+| **元信息** | 使用 `meta: { requiresAuth: true }` 控制需登录页面，`meta: { public: true }` 标识登录页 |
+
+---
+
+### 4. UI 组件库与样式（已确认）
+| 确认项 | 现状 |
+|:---|:---|
+| **组件库** | **Element Plus 2.5.3**（已全局注册） |
+| **API 风格** | **Composition API + `<script setup>`**（Vue 3 推荐写法） |
+| **样式方案** | 原生 CSS（无 SCSS/Less），`src/App.vue` 中有基础样式重置和过渡动画 |
+| **布局组件** | `NavBar.vue` 在 `src/components/layout/`，**需要在右侧增加积分余额显示区域** |
+
+---
+
+### 5. Phase 1 现有代码（已确认）
+| 确认项 | 现状 |
+|:---|:---|
+| **代码风格** | `<script setup>` + 组合式函数，使用 `ref/reactive/computed` |
+| **类型定义** | 未使用 TypeScript（纯 JavaScript），DTO 类型通过 JSDoc 或运行时检查 |
+| **工具函数** | 暂无独立 utils 文件，格式化逻辑内联在组件中 |
+
+---
+
+### 6. Phase 2 业务优先级（建议）
+| 确认项 | 建议方案 |
+|:---|:---|
+| **核心 MVP** | **积分中心**（充值/流水）→ **风格包市场**（列表/购买）→ **我的风格包**（创建/管理）→ **Prompt 历史**（保存/收藏） |
+| **页面细分** | 风格包市场**独立页面** `/market`，与画廊 `/gallery` 分离（业务边界清晰） |
+| **积分显示** | **全局导航栏**显示（右上角用户头像旁实时显示余额），点击跳转积分中心 |
+
+---
+
+### 7. 后端 API 确认（已确认）
+| 确认项 | 现状 |
+|:---|:---|
+| **BaseURL** | `http://localhost:8080/api`（Vite 代理转发） |
+| **CORS** | 后端 `WebMvcConfig` 已配置，允许 `localhost:5173` 访问 |
+
+---
+
+### 8. 可选建议（采用）
+| 确认项 | 建议 |
+|:---|:---|
+| **移动端适配** | Phase 2 保持桌面端优先（管理后台类界面），响应式使用 Element Plus 的 `el-col` 断点 |
+| **错误提示** | 表单验证使用 Element Plus 的 `rules` 属性，API 错误使用 `ElMessage.error`（已在 request.js 拦截器统一处理） |
+
+---
+
+## Phase 2 前置修改清单
+
+在开始 Phase 2 编码前，请先在 Phase 1 代码中做以下 **3 处小修改**：
+
+### 1. NavBar.vue 预留积分显示位（第 44 行附近）
+在 `src/components/layout/NavBar.vue` 的用户信息区域预留积分显示：
+```vue
+<!-- 在 username 旁添加 -->
+<span class="points">{{ userStore.userInfo?.pointBalance || 0 }} 积分</span>
+```
+
+### 2. user.js 增加 pointBalance（第 12 行附近）
+在 `src/store/modules/user.js` 的 `UserInfoVo` 消费处确认包含积分字段。
+
+### 3. router/index.js 增加 Phase 2 路由（第 60 行附近）
+提前在路由表中占位：
+```javascript
+{
+  path: '/market',
+  name: 'StylePackageMarket',
+  component: () => import('@/views/market/StylePackageMarketView.vue')
+},
+{
+  path: '/points',
+  name: 'PointCenter',
+  component: () => import('@/views/point/PointCenterView.vue'),
+  meta: { requiresAuth: true }
+}
+```
+
+**确认以上信息后，我将立即开始 Phase 2 前端代码编写（从积分中心页面开始）。**

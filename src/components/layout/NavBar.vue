@@ -11,6 +11,15 @@
           <el-icon><Picture /></el-icon>
           <span>画廊</span>
         </el-menu-item>
+        <el-menu-item index="/market">
+          <el-icon><ShoppingBag /></el-icon>
+          <span>风格市场</span>
+        </el-menu-item>
+        <!-- Phase 3 新增：任务市场 -->
+        <el-menu-item index="/task-market">
+          <el-icon><Briefcase /></el-icon>
+          <span>任务市场</span>
+        </el-menu-item>
         <el-menu-item index="/prompt">
           <el-icon><MagicStick /></el-icon>
           <span>Prompt生成</span>
@@ -28,17 +37,36 @@
     
     <div class="user-section">
       <template v-if="userStore.isLoggedIn">
+        <!-- Phase 2 新增：积分显示 -->
+<div class="points-badge" @click="$router.push('/point-center')">
+  <el-icon><Coin /></el-icon>
+  <span class="points-text">{{ userStore.formattedPointBalance || 0 }}</span>
+</div>
+        
         <el-dropdown @command="handleCommand">
           <span class="user-info">
             <el-avatar :size="32" :src="userStore.userInfo?.avatarUrl || ''">
               <el-icon><User /></el-icon>
             </el-avatar>
-            <span class="username">{{ userStore.userInfo?.nickname || userStore.username }}</span>
+            <span class="username">{{ userStore.displayName }}</span>
             <el-icon><ArrowDown /></el-icon>
           </span>
           <template #dropdown>
             <el-dropdown-menu>
               <el-dropdown-item command="profile">个人中心</el-dropdown-item>
+              <el-dropdown-item command="my-packages">我的风格包</el-dropdown-item>
+              <!-- Phase 3 新增：企业任务管理 -->
+              <el-dropdown-item command="enterprise-tasks">企业任务管理</el-dropdown-item>
+              <el-dropdown-item command="point-center">积分中心</el-dropdown-item>
+              <el-dropdown-item command="prompt-history">Prompt历史</el-dropdown-item>
+              <!-- Phase 3 新增：管理员入口 -->
+              <el-dropdown-item 
+                v-if="isAdmin" 
+                command="admin-dashboard" 
+                divided
+              >
+                管理员后台
+              </el-dropdown-item>
               <el-dropdown-item command="logout" divided>退出登录</el-dropdown-item>
             </el-dropdown-menu>
           </template>
@@ -53,20 +81,54 @@
 </template>
 
 <script setup>
+import { onMounted, computed } from 'vue'
 import { useRouter } from 'vue-router'
 import { ElMessage } from 'element-plus'
 import { useUserStore } from '@/store/modules/user'
+import { PictureFilled, Picture, MagicStick, VideoCamera, Upload, User, ArrowDown, ShoppingBag, Coin, Briefcase } from '@element-plus/icons-vue'
 
 const router = useRouter()
 const userStore = useUserStore()
 
+// 计算属性：判断是否为管理员
+const isAdmin = computed(() => {
+  const userInfo = userStore.userInfo
+  return userInfo.role === 'admin' || userInfo.isAdmin === true
+})
+
+// Phase 2 新增：页面加载时获取最新用户信息（含积分）
+onMounted(() => {
+  if (userStore.isLoggedIn) {
+    userStore.fetchUserInfo()
+  }
+})
+
 const handleCommand = (command) => {
-  if (command === 'profile') {
-    router.push('/user')
-  } else if (command === 'logout') {
-    userStore.clearToken()
-    ElMessage.success('已退出登录')
-    router.push('/login')
+  switch (command) {
+    case 'profile':
+      router.push('/user')
+      break
+    case 'my-packages':
+      router.push('/my-packages')
+      break
+    case 'point-center':
+      router.push('/point-center')
+      break
+    case 'prompt-history':
+      router.push('/prompt-history')
+      break
+    // Phase 3 新增
+    case 'enterprise-tasks':
+      router.push('/enterprise/tasks')
+      break
+    case 'admin-dashboard':
+      router.push('/admin/dashboard')
+      break
+    case 'logout':
+      userStore.clearToken()
+      ElMessage.success('已退出登录')
+      router.push('/login')
+      break
   }
 }
 </script>
@@ -80,6 +142,9 @@ const handleCommand = (command) => {
   padding: 0 20px;
   background: #fff;
   box-shadow: 0 2px 4px rgba(0,0,0,0.1);
+  position: sticky;
+  top: 0;
+  z-index: 100;
 }
 
 .logo {
@@ -104,7 +169,31 @@ const handleCommand = (command) => {
 .user-section {
   display: flex;
   align-items: center;
-  gap: 10px;
+  gap: 16px;
+}
+
+/* Phase 2 新增：积分徽标样式 */
+.points-badge {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  padding: 4px 12px;
+  background: linear-gradient(135deg, #ffd700 0%, #ffed4e 100%);
+  border-radius: 12px;
+  cursor: pointer;
+  transition: transform 0.2s;
+  color: #8b4513;
+  font-weight: bold;
+  font-size: 14px;
+}
+
+.points-badge:hover {
+  transform: scale(1.05);
+}
+
+.points-text {
+  min-width: 30px;
+  text-align: center;
 }
 
 .user-info {

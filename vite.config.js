@@ -17,7 +17,7 @@ export default defineConfig({
         target: 'http://localhost:8080',
         changeOrigin: true,
         // 注意：后端已经有 /api 前缀，所以不需要 rewrite
-        // 如果后端没有 /api 前缀，需要 rewrite: (path) => path.replace(/^\/api/, '')
+        // 前端请求 /api/xxx，代理到 http://localhost:8080/api/xxx
       }
     }
   }
